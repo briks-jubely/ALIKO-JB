@@ -16,24 +16,29 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => onAuthStateChanged(auth, async (nextUser) => {
-    setLoading(true);
-    setUser(nextUser);
-    if (!nextUser) {
+  useEffect(() => {
+    let generation = 0;
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      const currentGeneration = ++generation;
+      setLoading(true);
+      setUser(nextUser);
       setProfile(null);
-      setLoading(false);
-      return;
-    }
-    try {
-      const snapshot = await getDoc(doc(db, 'users', nextUser.uid));
-      setProfile(snapshot.exists() ? snapshot.data() : null);
-    } catch (error) {
-      console.error('Unable to load user profile:', error);
-      setProfile(null);
-    } finally {
-      setLoading(false);
-    }
-  }), []);
+      if (!nextUser) {
+        setLoading(false);
+        return;
+      }
+      try {
+        const snapshot = await getDoc(doc(db, 'users', nextUser.uid));
+        if (currentGeneration === generation) setProfile(snapshot.exists() ? snapshot.data() : null);
+      } catch (error) {
+        console.error('Unable to load user profile:', error);
+        if (currentGeneration === generation) setProfile(null);
+      } finally {
+        if (currentGeneration === generation) setLoading(false);
+      }
+    });
+    return () => { generation += 1; unsubscribe(); };
+  }, []);
 
   async function register({ name, email, password }) {
     const credential = await createUserWithEmailAndPassword(auth, email, password);

@@ -172,6 +172,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .course-module[open] summary > svg { transform: rotate(90deg); }
 .course-module p, .course-module ul { margin-bottom: 0; }
 .course-capstone { padding: 16px; border: 1px solid rgba(19,185,237,.25); border-radius: 12px; background: rgba(19,185,237,.05); }
+.guest-access-panel { display: flex; align-items: center; gap: 15px; margin: 16px 0; padding: 17px; border: 1px solid rgba(19,185,237,.27); border-radius: 14px; background: linear-gradient(120deg,rgba(19,185,237,.08),rgba(255,255,255,.02)); }
+.guest-access-panel > div:nth-child(2) { flex: 1; min-width: 0; }
+.guest-access-panel h3 { margin: 0 0 5px; font-size: 14px; }
+.guest-access-panel p { margin: 0 0 5px; color: var(--aj-muted); font-size: 11px; line-height: 1.6; }
+.guest-access-panel small { color: #8de8f5; font-size: 10px; }
+.guest-access-actions { display: flex; gap: 7px; }
+.guest-preview-note { display: flex; align-items: center; gap: 11px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--aj-border); border-radius: 11px; color: #8de8f5; background: rgba(19,185,237,.045); }
+.guest-preview-note > span { display: grid; flex: 1; gap: 4px; }
+.guest-preview-note b { color: var(--aj-text); font-size: 11px; }
+.guest-preview-note small { color: var(--aj-muted); font-size: 10px; line-height: 1.5; }
 .learning-card { display: flex; align-items: center; gap: 15px; padding: 17px; border: 1px solid var(--aj-border); border-radius: 14px; background: var(--aj-panel); }
 .learning-card > div { flex: 1; }
 .learning-card h3 { margin: 5px 0; font-size: 14px; }
@@ -313,6 +323,10 @@ table select { width: auto; min-height: 31px; padding: 5px 8px; }
   .dialog { padding: 21px 17px; }
   .course-dialog { padding: 19px 16px; }
   .course-detail-cover { margin: -19px -16px 17px; }
+  .guest-access-panel { align-items: flex-start; flex-wrap: wrap; }
+  .guest-access-actions { width: 100%; }
+  .guest-preview-note { align-items: flex-start; flex-wrap: wrap; }
+  .guest-preview-note .text-button { margin-left: 28px; }
 }
 
 .back-button { display: inline-grid; flex: 0 0 auto; }
