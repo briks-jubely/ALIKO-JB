@@ -1,0 +1,157 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isFreeCourse(course) {
+      return !('price' in course)
+        || course.price == null
+        || course.price in ['Free', 'free', 'Bure', 'bure', '0', '0.00', 0];
+    }
+
+    function isPublishedFreeCourse(courseId) {
+      let coursePath = /databases/$(database)/documents/courses/$(courseId);
+      return exists(coursePath)
+        && get(coursePath).data.published == true
+        && isFreeCourse(get(coursePath).data);
+    }
+
+    function validLocation(location) {
+      return location is map
+        && location.keys().hasOnly(['lat', 'lng'])
+        && location.lat is number
+        && location.lng is number
+        && location.lat >= -90 && location.lat <= 90
+        && location.lng >= -180 && location.lng <= 180;
+    }
+
+    match /users/{userId} {
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'user'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'academyAccess', 'createdAt']);
+
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+
+      allow update: if (isAdmin()
+          && request.resource.data.role in ['admin', 'driver', 'user']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']))
+        || (signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photoURL', 'updatedAt']));
+
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow create: if signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['title', 'message', 'kind', 'read', 'createdAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 100
+          && request.resource.data.message is string
+          && request.resource.data.message.size() <= 500
+          && request.resource.data.kind in ['account', 'course', 'learning', 'vehicle', 'diagnostic', 'workshop', 'system']
+          && request.resource.data.read == false;
+        allow update: if signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read is bool;
+        allow delete: if signedIn() && request.auth.uid == userId;
+      }
+
+    }
+
+    match /courses/{courseId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.courseId is string
+        && request.resource.data.progress == 0
+        && request.resource.data.keys().hasOnly(['userId', 'courseId', 'progress', 'enrolledAt'])
+        && isPublishedFreeCourse(request.resource.data.courseId);
+
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.progress is int
+        && request.resource.data.progress >= 0
+        && request.resource.data.progress <= 100
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress', 'lastAccessedAt']);
+
+      allow delete: if isAdmin();
+    }
+
+    match /vehicles/{vehicleId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.driverId == request.auth.uid);
+
+      allow create: if isAdmin();
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.driverId == request.auth.uid
+          && request.resource.data.driverId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['location', 'speed', 'status', 'lastUpdatedAt'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['location']) || validLocation(request.resource.data.location))
+          && request.resource.data.speed is number
+          && request.resource.data.speed >= 0
+          && request.resource.data.status in ['online', 'offline']);
+
+      allow delete: if isAdmin();
+    }
+
+    match /diagnostics/{reportId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.plate is string
+        && request.resource.data.readings is map
+        && request.resource.data.findings is list
+        && request.resource.data.healthScore is int
+        && request.resource.data.healthScore >= 0
+        && request.resource.data.healthScore <= 100
+        && request.resource.data.riskLevel in ['good', 'warning', 'critical']
+        && request.resource.data.keys().hasOnly(['userId', 'vehicleId', 'plate', 'readings', 'findings', 'healthScore', 'riskLevel', 'createdAt']);
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /workOrders/{orderId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.plate is string
+        && request.resource.data.issue is string
+        && request.resource.data.description is string
+        && request.resource.data.status == 'open'
+        && request.resource.data.keys().hasOnly(['userId', 'email', 'vehicleId', 'plate', 'issue', 'description', 'status', 'createdAt']);
+
+      allow update: if isAdmin()
+        && request.resource.data.status in ['open', 'in_progress', 'completed', 'cancelled']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+      allow delete: if isAdmin();
+    }
+  }
+}

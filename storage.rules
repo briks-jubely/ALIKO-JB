@@ -1,0 +1,38 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isFreeCourse(course) {
+      return !('price' in course)
+        || course.price == null
+        || course.price in ['Free', 'free', 'Bure', 'bure', '0', '0.00', 0];
+    }
+
+    function canReadCourseFiles(courseId) {
+      let coursePath = /databases/(default)/documents/courses/$(courseId);
+      return isAdmin()
+        || (firestore.exists(coursePath)
+          && firestore.get(coursePath).data.published == true
+          && isFreeCourse(firestore.get(coursePath).data));
+    }
+
+    function validCourseFile() {
+      return request.resource.size <= 50 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif|avif)|application/pdf|application/msword|application/vnd.openxmlformats-officedocument.wordprocessingml.document|application/vnd.ms-excel|application/vnd.openxmlformats-officedocument.spreadsheetml.sheet|application/vnd.ms-powerpoint|application/vnd.openxmlformats-officedocument.presentationml.presentation|text/(plain|csv|rtf)|application/rtf|application/epub\+zip|application/zip|application/x-zip-compressed|audio/(mpeg|wav|ogg|mp4|x-m4a)|video/(mp4|webm|quicktime)');
+    }
+
+    match /courses/{courseId}/{fileName} {
+      allow read: if canReadCourseFiles(courseId);
+      allow create, update: if isAdmin() && validCourseFile();
+      allow delete: if isAdmin();
+    }
+  }
+}
