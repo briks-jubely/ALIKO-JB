@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="65" y1="42" x2="1100" y2="610" gradientUnits="userSpaceOnUse"><stop stop-color="#0C2637"/><stop offset=".55" stop-color="#112C43"/><stop offset="1" stop-color="#181C38"/></linearGradient>
+    <linearGradient id="cyan" x1="460" y1="160" x2="1030" y2="520" gradientUnits="userSpaceOnUse"><stop stop-color="#55E4F4"/><stop offset="1" stop-color="#2887D3"/></linearGradient>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientTransform="matrix(388 0 0 270 950 134)" gradientUnits="userSpaceOnUse"><stop stop-color="#17B9ED" stop-opacity=".2"/><stop offset="1" stop-color="#17B9ED" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path fill="url(#bg)" d="M0 0h1200v630H0z"/><path fill="url(#glow)" d="M0 0h1200v630H0z"/>
+  <path stroke="#4CBFD8" stroke-opacity=".11" d="M0 526h1200M0 566h1200M0 606h1200M80 0v630m40-630v630m40-630v630m40-630v630"/>
+  <rect x="74" y="74" width="83" height="34" rx="17" fill="#28BEE4" fill-opacity=".13"/><circle cx="95" cy="91" r="5" fill="#55E4F4"/><text x="109" y="96" fill="#8DE8F5" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">ALIKO-JB ACADEMY</text>
+  <text x="76" y="230" fill="#F2F8FC" font-family="Arial,sans-serif" font-size="82" font-weight="800" letter-spacing="-4">EFI</text>
+  <text x="80" y="278" fill="#B7CFDE" font-family="Arial,sans-serif" font-size="24" font-weight="600">ELECTRONIC FUEL INJECTION</text>
+  <text x="80" y="326" fill="#8EA9BB" font-family="Arial,sans-serif" font-size="18">Sensors · ECU · Fuel delivery · Diagnostics</text>
+  <rect x="80" y="376" width="174" height="42" rx="21" fill="#22B7DB" fill-opacity=".16" stroke="#4DD8EA" stroke-opacity=".42"/><text x="105" y="402" fill="#99EDF5" font-family="Arial,sans-serif" font-size="14" font-weight="700" letter-spacing="1">PRACTICAL COURSE</text>
+  <g stroke="url(#cyan)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M639 256h330v58H639z"/><path d="M676 314v45m84-45v45m84-45v45m84-45v45"/><path d="M659 359h42l25 48h-92l25-48Zm84 0h42l25 48h-92l25-48Zm84 0h42l25 48h-92l25-48Zm84 0h42l25 48h-92l25-48Z"/>
+    <path d="M803 164h122v91H803z"/><path d="M833 190h60m-60 26h42"/><path d="m850 255-17 70m57-70 20 70m-94-38 15 54m101-54-15 54"/>
+    <path d="M632 284h-72v98h39m413-98h52v96h-42"/><circle cx="573" cy="271" r="14"/><path d="M567 271h12m-6-6v12"/>
+  </g>
+  <g fill="#87E5F1"><circle cx="676" cy="314" r="5"/><circle cx="760" cy="314" r="5"/><circle cx="844" cy="314" r="5"/><circle cx="928" cy="314" r="5"/></g>
+  <g fill="#68BED7" fill-opacity=".55"><path d="m715 466 9 17h-18l9-17Zm84 0 9 17h-18l9-17Zm84 0 9 17h-18l9-17Zm84 0 9 17h-18l9-17Z"/></g>
+  <path stroke="#53D8EB" stroke-opacity=".45" stroke-width="2" stroke-dasharray="7 9" d="M573 256v-45h158m0 0h70m224 0h81v-39"/>
+  <circle cx="731" cy="211" r="6" fill="#55E4F4"/><circle cx="1027" cy="172" r="6" fill="#55E4F4"/>
+  <text x="80" y="568" fill="#6F8A9C" font-family="Arial,sans-serif" font-size="13" letter-spacing="2">LEARN THE SYSTEM. DIAGNOSE WITH EVIDENCE.</text>
+</svg>

@@ -117,9 +117,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .course-cover { height: 125px; position: relative; display: grid; place-items: center; overflow: hidden; background: linear-gradient(135deg,#102b41,#163c52 54%,#1b2540); color: #69dbfa; }
 .course-cover::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 80% 25%,rgba(19,185,237,.2),transparent 40%); }
 .course-cover img { width: 100%; height: 100%; object-fit: cover; }
-.course-cover > span:first-child { z-index: 1; }
+.course-cover-fallback { z-index: 1; display: grid; justify-items: center; gap: 5px; }
+.course-cover-fallback small { color: #a7d9ec; font-size: 9px; font-weight: 800; letter-spacing: .18em; }
+.course-cover-wrap { position: relative; }
 .course-status { display: inline-flex; align-items: center; padding: 5px 7px; border-radius: 6px; background: rgba(45,212,160,.14); color: #63e1b5; font-size: 8px; font-weight: 800; letter-spacing: .08em; }
-.course-cover .course-status { position: absolute; z-index: 2; top: 10px; left: 10px; }
+.course-cover-wrap .course-status { position: absolute; z-index: 2; top: 10px; left: 10px; }
 .course-status.draft { color: #ffd28b; background: rgba(245,158,11,.13); }
 .course-body { padding: 13px; }
 .course-meta { display: flex; justify-content: space-between; gap: 8px; color: var(--aj-muted); font-size: 9px; }
@@ -152,6 +154,24 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .course-editor .check-row { display: flex; align-items: center; gap: 8px; }
 .course-editor .check-row input { width: 15px; min-height: 15px; accent-color: var(--aj-primary); }
 .dialog-actions { display: flex; justify-content: end; gap: 8px; margin-top: 3px; }
+.course-dialog { width: min(100%,780px); max-height: calc(100vh - 32px); overflow-y: auto; padding: 24px; }
+.course-detail-cover { height: clamp(150px,25vh,230px); display: grid; place-items: center; position: relative; overflow: hidden; margin: -24px -24px 20px; border-radius: 17px 17px 0 0; background: linear-gradient(135deg,#102b41,#163c52 54%,#1b2540); color: #69dbfa; }
+.course-detail-cover img { width: 100%; height: 100%; object-fit: cover; }
+.course-long-description { white-space: pre-line; }
+.course-learning-section { margin: 22px 0; padding-top: 17px; border-top: 1px solid var(--aj-border); }
+.course-learning-section h3 { margin: 0 0 10px; font-size: 14px; }
+.course-learning-section p, .course-learning-section li { color: var(--aj-muted); font-size: 12px; line-height: 1.75; }
+.course-learning-section ul { display: grid; gap: 6px; padding-left: 20px; }
+.course-module-list { display: grid; gap: 8px; }
+.course-module { padding: 12px 14px; border: 1px solid var(--aj-border); border-radius: 11px; background: rgba(255,255,255,.025); }
+.course-module summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; }
+.course-module summary::-webkit-details-marker { display: none; }
+.course-module summary > span { display: grid; gap: 4px; }
+.course-module summary b { color: var(--aj-text); font-size: 12px; line-height: 1.55; }
+.course-module summary small { color: var(--aj-muted); font-size: 10px; }
+.course-module[open] summary > svg { transform: rotate(90deg); }
+.course-module p, .course-module ul { margin-bottom: 0; }
+.course-capstone { padding: 16px; border: 1px solid rgba(19,185,237,.25); border-radius: 12px; background: rgba(19,185,237,.05); }
 .learning-card { display: flex; align-items: center; gap: 15px; padding: 17px; border: 1px solid var(--aj-border); border-radius: 14px; background: var(--aj-panel); }
 .learning-card > div { flex: 1; }
 .learning-card h3 { margin: 5px 0; font-size: 14px; }
@@ -291,6 +311,8 @@ table select { width: auto; min-height: 31px; padding: 5px 8px; }
   .fleet-map { height: 260px; }
   .form-row { grid-template-columns: 1fr; }
   .dialog { padding: 21px 17px; }
+  .course-dialog { padding: 19px 16px; }
+  .course-detail-cover { margin: -19px -16px 17px; }
 }
 
 .back-button { display: inline-grid; flex: 0 0 auto; }
