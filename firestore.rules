@@ -1,0 +1,206 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function validLocation(location) {
+      return location is map
+        && location.keys().hasOnly(['lat', 'lng'])
+        && location.lat is number
+        && location.lng is number
+        && location.lat >= -90 && location.lat <= 90
+        && location.lng >= -180 && location.lng <= 180;
+    }
+
+    match /users/{userId} {
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'user'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'createdAt']);
+
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+
+      allow update: if (isAdmin()
+          && request.resource.data.role in ['admin', 'driver', 'user']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'updatedAt']))
+        || (signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.email == resource.data.email
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'photoURL', 'updatedAt']));
+
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && request.auth.uid == userId;
+        allow create: if signedIn()
+          && (request.auth.uid == userId || isAdmin())
+          && request.resource.data.keys().hasOnly(['title', 'message', 'kind', 'read', 'createdAt'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 100
+          && request.resource.data.message is string
+          && request.resource.data.message.size() <= 500
+          && request.resource.data.kind in ['account', 'vehicle', 'diagnostic', 'workshop', 'system']
+          && request.resource.data.read == false;
+        allow update: if signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+          && request.resource.data.read is bool;
+        allow delete: if signedIn() && request.auth.uid == userId;
+      }
+
+    }
+
+    match /vehicles/{vehicleId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.driverId == request.auth.uid);
+
+      allow create: if isAdmin();
+
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.driverId == request.auth.uid
+          && request.resource.data.driverId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['location', 'speed', 'status', 'lastUpdatedAt'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['location']) || validLocation(request.resource.data.location))
+          && request.resource.data.speed is number
+          && request.resource.data.speed >= 0
+          && request.resource.data.status in ['online', 'offline']);
+
+      allow delete: if isAdmin();
+    }
+
+    match /diagnostics/{reportId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.plate is string
+        && request.resource.data.readings is map
+        && request.resource.data.findings is list
+        && request.resource.data.healthScore is int
+        && request.resource.data.healthScore >= 0
+        && request.resource.data.healthScore <= 100
+        && request.resource.data.riskLevel in ['good', 'warning', 'critical']
+        && request.resource.data.keys().hasOnly(['userId', 'vehicleId', 'plate', 'readings', 'findings', 'healthScore', 'riskLevel', 'createdAt']);
+
+      allow update, delete: if isAdmin();
+    }
+
+    match /workOrders/{orderId} {
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.plate is string
+        && request.resource.data.issue is string
+        && request.resource.data.issueType in ['engine', 'transmission', 'electrical', 'brakes', 'tires', 'body', 'other']
+        && request.resource.data.priority in ['normal', 'urgent', 'emergency']
+        && request.resource.data.description is string
+        && request.resource.data.status == 'open'
+        && (request.resource.data.vehicleId == null
+          || isAdmin()
+          || (exists(/databases/$(database)/documents/vehicles/$(request.resource.data.vehicleId))
+            && get(/databases/$(database)/documents/vehicles/$(request.resource.data.vehicleId)).data.driverId == request.auth.uid))
+        && request.resource.data.keys().hasOnly(['userId', 'email', 'vehicleId', 'plate', 'issue', 'issueType', 'priority', 'description', 'status', 'createdAt']);
+
+      allow update: if isAdmin() && (
+        (request.resource.data.status in ['open', 'triage', 'awaiting_parts', 'scheduled', 'in_progress', 'quality_check', 'completed', 'cancelled']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']))
+        || (request.resource.data.technician is string
+          && request.resource.data.technician.size() <= 100
+          && request.resource.data.bay is string
+          && request.resource.data.bay.size() <= 40
+          && request.resource.data.scheduledFor is string
+          && (request.resource.data.estimatedHours == null || (request.resource.data.estimatedHours is number && request.resource.data.estimatedHours >= 0))
+          && request.resource.data.diagnosis is string
+          && request.resource.data.diagnosis.size() <= 1200
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['technician', 'bay', 'scheduledFor', 'estimatedHours', 'diagnosis', 'updatedAt']))
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    match /workOrderMessages/{messageId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.ownerId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.ownerId is string
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.workOrderId is string
+        && exists(/databases/$(database)/documents/workOrders/$(request.resource.data.workOrderId))
+        && request.resource.data.ownerId == get(/databases/$(database)/documents/workOrders/$(request.resource.data.workOrderId)).data.userId
+        && (isAdmin() || request.resource.data.ownerId == request.auth.uid)
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 1200
+        && request.resource.data.keys().hasOnly(['workOrderId', 'ownerId', 'senderId', 'senderName', 'body', 'createdAt']);
+      allow update, delete: if false;
+    }
+
+    match /serviceSchedules/{scheduleId} {
+      allow read: if isAdmin() || (signedIn() && exists(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)) && get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data.driverId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /maintenanceRecords/{recordId} {
+      allow read: if isAdmin() || (signedIn() && exists(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)) && get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data.driverId == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /inventoryItems/{itemId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.sku is string
+        && request.resource.data.sku.size() > 0
+        && request.resource.data.sku.size() <= 60
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.category is string
+        && request.resource.data.unit in ['pcs', 'set', 'litre', 'bottle', 'box', 'roll']
+        && request.resource.data.quantity == 0
+        && request.resource.data.reorderLevel is number
+        && request.resource.data.reorderLevel >= 0
+        && request.resource.data.active == true
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.keys().hasOnly(['sku', 'name', 'category', 'unit', 'quantity', 'reorderLevel', 'bin', 'supplier', 'unitCost', 'active', 'createdBy', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin()
+        && request.resource.data.quantity is number
+        && request.resource.data.quantity >= 0
+        && (request.resource.data.unitCost == null || (request.resource.data.unitCost is number && request.resource.data.unitCost >= 0))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity', 'supplier', 'unitCost', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /inventoryTransactions/{transactionId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.itemId is string
+        && request.resource.data.sku is string
+        && request.resource.data.type in ['receive', 'issue', 'adjustment']
+        && request.resource.data.quantity is number
+        && request.resource.data.quantity > 0
+        && request.resource.data.delta is number
+        && request.resource.data.balanceAfter is number
+        && request.resource.data.balanceAfter >= 0
+        && request.resource.data.unitCost is number
+        && request.resource.data.unitCost >= 0
+        && request.resource.data.totalCost is number
+        && request.resource.data.totalCost >= 0
+        && (request.resource.data.type != 'receive' || request.resource.data.delta > 0)
+        && (request.resource.data.type != 'issue' || request.resource.data.delta < 0)
+        && (request.resource.data.type != 'adjustment' || request.resource.data.delta != 0)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.keys().hasOnly(['itemId', 'sku', 'itemName', 'unit', 'type', 'quantity', 'delta', 'balanceAfter', 'unitCost', 'totalCost', 'supplier', 'reference', 'note', 'workOrderId', 'workOrderPlate', 'createdBy', 'createdByEmail', 'createdAt']);
+      allow update, delete: if false;
+    }
+  }
+}
