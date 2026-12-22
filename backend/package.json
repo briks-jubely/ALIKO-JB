@@ -4,11 +4,12 @@
   "main": "realtime/socketServer.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node realtime/socketServer.js"
+    "dev": "node server.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^4.22.2",
+    "firebase-admin": "^13.5.0",
     "socket.io": "^4.8.3",
     "socket.io-client": "^4.8.3"
   }
